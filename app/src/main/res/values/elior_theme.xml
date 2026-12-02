@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="elior_app_name">ELIOR</string>
+
+    <!-- ELIOR brand -->
+    <color name="elior_blue">#0510D8</color>
+    <color name="elior_blue_deep">#040CC0</color>
+    <color name="elior_yellow">#FCBC00</color>
+    <color name="elior_ink">#202020</color>
+    <!-- background behind the app icon artwork (change this if you change the logo) -->
+    <color name="elior_icon_bg">#202020</color>
+
+    <style name="Theme.Elior" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/elior_blue</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/elior_blue</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_elior_foreground</item>
+    </style>
+</resources>
