@@ -3,15 +3,18 @@ package com.elior.camera   // must match the package name you chose when creatin
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Rational
 import android.view.View
@@ -64,6 +67,8 @@ class MainActivity : AppCompatActivity() {
     private var isLive = false
     private var pendingPermission: PermissionRequest? = null
     private var pendingUrl: String? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var cpuLock: PowerManager.WakeLock? = null
     private var diagnosed = false
 
     private val permissionLauncher =
@@ -389,6 +394,7 @@ class MainActivity : AppCompatActivity() {
     private fun setLive(on: Boolean) {
         if (on == isLive) return
         isLive = on
+        holdLocks(on)
         val intent = android.content.Intent(this, LiveService::class.java)
         if (on) {
             try {
@@ -397,6 +403,35 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             stopService(intent)
+        }
+    }
+
+    /**
+     * While live, ask Android not to put the wifi radio into power-saving sleep (the usual cause of
+     * sudden lag spikes on phones) and keep the processor awake.
+     */
+    private fun holdLocks(on: Boolean) {
+        try {
+            if (on) {
+                val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                wifiLock = wifi.createWifiLock(mode, "elior:wifi").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+                val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+                cpuLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "elior:live").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            } else {
+                wifiLock?.let { if (it.isHeld) it.release() }
+                cpuLock?.let { if (it.isHeld) it.release() }
+                wifiLock = null
+                cpuLock = null
+            }
+        } catch (_: Exception) {
         }
     }
 
